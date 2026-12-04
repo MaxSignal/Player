@@ -58,8 +58,10 @@ static void LogCallback(LogLevel lvl, std::string const& msg, LogCallbackUserDat
 extern "C" int main(int argc, char* argv[]) {
 	std::vector<std::string> args;
 
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(UNDER_CE)
 	// Use widestring args
+	// (not on Windows CE: GetCommandLineW() lacks the program name there;
+	//  SDL2main already builds a correct UTF-8 argv for CE)
 	int argc_w;
 	LPWSTR *argv_w = CommandLineToArgvW(GetCommandLineW(), &argc_w);
 	if (argc_w > 0) {

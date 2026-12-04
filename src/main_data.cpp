@@ -18,6 +18,10 @@
 // Headers
 #include <cstdlib>
 #include "main_data.h"
+#ifdef UNDER_CE
+#  include <windows.h>
+#  include "utils.h"
+#endif
 #include "filefinder.h"
 #include "filefinder_rtp.h"
 #include "filesystem.h"
@@ -94,7 +98,19 @@ void Main_Data::Init() {
 			// Set to current directory
 			project_path = "";
 
-#if defined(PLAYER_AMIGA)
+#if defined(UNDER_CE)
+			// Windows CE has no working directory (relative paths resolve
+			// to the filesystem root). Start in the directory of Player.exe.
+			wchar_t module_path[MAX_PATH];
+			DWORD len = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
+			if (len > 0 && len < MAX_PATH) {
+				std::string exe_path = Utils::FromWideString(module_path);
+				auto pos = exe_path.find_last_of("\\/");
+				if (pos != std::string::npos) {
+					project_path = exe_path.substr(0, pos);
+				}
+			}
+#elif defined(PLAYER_AMIGA)
 			// Working directory not correctly handled
 			char working_dir[256];
 			getcwd(working_dir, 255);

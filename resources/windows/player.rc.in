@@ -1,5 +1,5 @@
 23456 ICON "@CMAKE_CURRENT_SOURCE_DIR@/resources/windows/player.ico"
-#if defined(__MINGW32__) || defined(__CYGWIN__)
+#if (defined(__MINGW32__) || defined(__CYGWIN__)) && !defined(UNDER_CE)
 1 24 "@CMAKE_CURRENT_SOURCE_DIR@/resources/windows/player.xml"
 #endif
 1 VERSIONINFO

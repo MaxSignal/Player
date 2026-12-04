@@ -24,6 +24,12 @@
 // Headers
 #include <string>
 #include "registry.h"
+
+#if defined(UNDER_CE) && !defined(KEY_WOW64_32KEY)
+/* Windows CE has a single registry view. */
+#define KEY_WOW64_32KEY 0
+#define KEY_WOW64_64KEY 0
+#endif
 #include "utils.h"
 
 /**

@@ -76,6 +76,12 @@
 #  define SUPPORT_TOUCH
 #  define USE_CUSTOM_FILEBUF 16 * 1024
 #elif defined(_WIN32)
+#  if defined(UNDER_CE)
+// Windows CE: std::filebuf (mingw) passes the UTF-8 path to the CRT's fopen,
+// which reads it in the ANSI code page, so non-ASCII file names (e.g.
+// Japanese games) cannot be opened. Use the fd based buffer with _wopen.
+#    define USE_CUSTOM_FILEBUF 16 * 1024
+#  endif
 #  define SUPPORT_ZOOM
 #  define SUPPORT_MOUSE
 #  define SUPPORT_TOUCH

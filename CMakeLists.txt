@@ -629,7 +629,7 @@ elseif(PLAYER_TARGET_PLATFORM STREQUAL "SDL2")
 			src/platform/wiiu/input_buttons.cpp)
 	endif()
 
-	if(WIN32)
+	if(WIN32 AND NOT WINCE)
 		target_link_libraries(${PROJECT_NAME} "Dwmapi")
 	endif()
 elseif(PLAYER_TARGET_PLATFORM STREQUAL "SDL1")
@@ -1200,6 +1200,14 @@ if(PLAYER_BUILD_EXECUTABLE AND ${PLAYER_TARGET_PLATFORM} MATCHES "^SDL.*$" AND N
 	endif()
 
 	target_link_libraries(${EXE_NAME} ${PROJECT_NAME})
+
+	if(WINCE)
+		# wincehelper: CE replacements for errno.h/locale.h/signal.h/direct.h
+		# and the A->W API shims the libraries depend on. Linked last.
+		find_package(PkgConfig REQUIRED)
+		pkg_check_modules(WINCEHELPER REQUIRED IMPORTED_TARGET wincehelper)
+		target_link_libraries(${PROJECT_NAME} PkgConfig::WINCEHELPER)
+	endif()
 
 	if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
 		# Do not confuse this with our own -DUSE_SDL

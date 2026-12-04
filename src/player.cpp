@@ -163,7 +163,9 @@ void Player::Init(std::vector<std::string> args) {
 	Graphics::Init();
 
 #ifdef _WIN32
+#ifndef UNDER_CE
 	SetConsoleOutputCP(65001);
+#endif
 #endif
 
 	// First parse command line arguments

@@ -21,7 +21,7 @@
 #include "system.h"
 #include "utils.h"
 
-#ifndef _DEBUG
+#if !defined(_DEBUG) && !defined(UNDER_CE)
 #  include <winioctl.h>
 #  include <dbghelp.h>
 #endif

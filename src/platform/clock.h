@@ -22,7 +22,10 @@
 #include <type_traits>
 #include <thread>
 
-#if defined(__3DS__)
+#if defined(UNDER_CE)
+#include "platform/wince/clock.h"
+using Platform_Clock = WinceClock;
+#elif defined(__3DS__)
 #include "platform/3ds/clock.h"
 using Platform_Clock = CtrClock;
 #elif defined(__wii__)

@@ -34,6 +34,13 @@
 #  include <sys/stat.h>
 #  include <fcntl.h>
 #endif
+#ifdef UNDER_CE
+#  include "utils.h"
+#  ifndef O_BINARY
+#    define O_BINARY 0
+#  endif
+extern "C" int _wopen(const wchar_t*, int, ...);
+#endif
 
 NativeFilesystem::NativeFilesystem(std::string base_path, FilesystemView parent_fs) : Filesystem(std::move(base_path), parent_fs) {
 }
@@ -57,8 +64,15 @@ int64_t NativeFilesystem::GetFilesize(std::string_view path) const {
 std::streambuf* NativeFilesystem::CreateInputStreambuffer(std::string_view path, std::ios_base::openmode mode) const {
 #ifdef USE_CUSTOM_FILEBUF
 	(void)mode;
+#ifdef UNDER_CE
+	// mingw32ce's _wopen returns the CE file HANDLE as the "fd"; it can be
+	// negative, only -1 means failure.
+	int fd = _wopen(Utils::ToWideString(path).c_str(), O_RDONLY | O_BINARY);
+	if (fd == -1) {
+#else
 	int fd = open(ToString(path).c_str(), O_RDONLY);
 	if (fd < 0) {
+#endif
 		return nullptr;
 	}
 
@@ -91,8 +105,13 @@ std::streambuf* NativeFilesystem::CreateOutputStreambuffer(std::string_view path
 		flags = O_APPEND;
 	}
 
+#ifdef UNDER_CE
+	int fd = _wopen(Utils::ToWideString(path).c_str(), O_WRONLY | O_CREAT | O_BINARY | flags, S_IREAD | S_IWRITE);
+	if (fd == -1) {
+#else
 	int fd = open(ToString(path).c_str(), O_WRONLY | O_CREAT | flags, S_IRUSR | S_IWUSR);
 	if (fd < 0) {
+#endif
 		return nullptr;
 	}
 

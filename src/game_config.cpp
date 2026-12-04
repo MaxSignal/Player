@@ -171,6 +171,13 @@ FilesystemView Game_Config::GetGlobalConfigFilesystem() {
 		}
 #elif defined(__ANDROID__)
 		// Never called, passed as argument on startup
+#elif defined(UNDER_CE)
+		wchar_t appData[MAX_PATH];
+		if (SHGetSpecialFolderPath(nullptr, appData, 0x001a /* CSIDL_APPDATA */, TRUE)) {
+			path = Utils::FromWideString(appData);
+		} else {
+			Output::Debug("Config: SHGetSpecialFolderPath failed");
+		}
 #elif defined(_WIN32)
 		PWSTR knownPath;
 		const auto hresult = SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &knownPath);
@@ -294,7 +301,14 @@ Filesystem_Stream::OutputStream& Game_Config::GetLogFileOutput() {
 		std::string path;
 
 		if (logging.path.empty()) {
-	#if defined(_WIN32)
+	#if defined(UNDER_CE)
+			wchar_t localData[MAX_PATH];
+			if (SHGetSpecialFolderPath(nullptr, localData, 0x001a /* CSIDL_APPDATA */, TRUE)) {
+				path = Utils::FromWideString(localData);
+			} else {
+				Output::Debug("LogFile: SHGetSpecialFolderPath failed");
+			}
+	#elif defined(_WIN32)
 			PWSTR knownPath;
 			const auto hresult = SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &knownPath);
 			if (SUCCEEDED(hresult)) {

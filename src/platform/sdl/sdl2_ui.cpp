@@ -24,7 +24,9 @@
 #ifdef _WIN32
 #  include <windows.h>
 #  include <SDL_syswm.h>
-#  include <dwmapi.h>
+#  ifndef UNDER_CE
+#    include <dwmapi.h>
+#  endif
 #elif defined(__ANDROID__)
 #  include <jni.h>
 #  include <SDL_system.h>
@@ -439,7 +441,7 @@ bool Sdl2Ui::RefreshDisplayMode() {
 			return false;
 		}
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(UNDER_CE)
 		HWND window = GetWindowHandle(sdl_window);
 		// Not using the enum names because this will fail to build when not using a recent Windows 11 SDK
 		int window_rounding = 1; // DWMWCP_DONOTROUND
