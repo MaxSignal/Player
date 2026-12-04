@@ -22,6 +22,11 @@
 
 #include <lcf/reader_util.h>
 
+#ifdef UNDER_CE
+#  include <windows.h>
+#  include "utils.h"
+#endif
+
 #ifdef USE_LIBRETRO
 #  include "platform/libretro/ui.h"
 #endif
@@ -89,6 +94,19 @@ FileFinder_RTP::FileFinder_RTP(bool no_rtp, bool no_rtp_warnings, std::string rt
 	env->DeleteLocalRef(cls);
 	AddPath(cs + "/" + version_str);
 #elif defined(USE_WINE_REGISTRY) || defined(_WIN32)
+#  ifdef UNDER_CE
+	{
+		wchar_t module_path[MAX_PATH];
+		DWORD len = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
+		if (len > 0 && len < MAX_PATH) {
+			std::string exe_path = Utils::FromWideString(module_path);
+			auto pos = exe_path.find_last_of("\\/");
+			if (pos != std::string::npos) {
+				AddPath(exe_path.substr(0, pos) + "\\rtp\\" + version_str);
+			}
+		}
+	}
+#  endif
 	std::string const product = "RPG" + version_str;
 	if (Player::IsRPG2k()) {
 		// Prefer original 2000 RTP over Kadokawa, because there is no
