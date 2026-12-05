@@ -1212,6 +1212,9 @@ if(PLAYER_BUILD_EXECUTABLE AND ${PLAYER_TARGET_PLATFORM} MATCHES "^SDL.*$" AND N
 		find_package(PkgConfig REQUIRED)
 		pkg_check_modules(WINCEHELPER REQUIRED IMPORTED_TARGET wincehelper)
 		target_link_libraries(${PROJECT_NAME} PkgConfig::WINCEHELPER)
+
+		target_link_options(${EXE_NAME} PRIVATE
+			$<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:-s>)
 	endif()
 
 	if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")

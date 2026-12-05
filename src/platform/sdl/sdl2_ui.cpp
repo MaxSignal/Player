@@ -1158,7 +1158,7 @@ void Sdl2Ui::ProcessFingerEvent(SDL_Event& evnt) {
 }
 
 void Sdl2Ui::SetAppIcon() {
-#if defined(__MORPHOS__)
+#if defined(__MORPHOS__) || defined(UNDER_CE)
 	// do nothing
 #elif defined(_WIN32)
 	HINSTANCE handle = GetModuleHandle(NULL);

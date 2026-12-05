@@ -85,8 +85,10 @@
 #  define SUPPORT_ZOOM
 #  define SUPPORT_MOUSE
 #  define SUPPORT_TOUCH
-#  define SUPPORT_JOYSTICK
-#  define SUPPORT_JOYSTICK_AXIS
+#  if !defined(UNDER_CE)
+#    define SUPPORT_JOYSTICK
+#    define SUPPORT_JOYSTICK_AXIS
+#  endif
 #  define SUPPORT_FILE_BROWSER
 #elif defined(__SWITCH__)
 #  define SUPPORT_JOYSTICK
