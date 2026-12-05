@@ -191,6 +191,13 @@ namespace midisynth{
         float master_frequency_multiplier;
         system_mode_t system_mode;
 
+        // Last volume computed by synthesize() and its inputs
+        int_least32_t cached_master_volume = -1;
+        int cached_volume = -1;
+        int cached_expression = -1;
+        bool cached_mute = false;
+        int_least32_t cached_out_volume = 0;
+
         int get_registered_parameter();
         void set_registered_parameter(int value);
         void update_frequency_multiplier();
@@ -241,6 +248,7 @@ namespace midisynth{
 
     private:
         std::unique_ptr<channel> channels[NUM_CHANNELS];
+        std::vector<int_least32_t> mix_buffer;
         float active_sensing;
         int main_volume;
         int master_volume;

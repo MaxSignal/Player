@@ -86,6 +86,9 @@ Sdl2Audio::Sdl2Audio(const Game_ConfigAudio& cfg) :
 		}
 		return context.sampleRate;
 	});
+#elif defined(UNDER_CE)
+	// Halves the mixing and resampling work; MIDI is synthesized at 22050
+	const int frequency = 22050;
 #else
 	const int frequency = 44100;
 #endif

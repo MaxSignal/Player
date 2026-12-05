@@ -308,6 +308,12 @@ void GenericAudio::Decode(uint8_t* output_buffer, int buffer_length) {
 		scrap_buffer.resize(scrap_buffer_size);
 	}
 	std::fill(mixer_buffer.begin(), mixer_buffer.end(), '\0');
+#ifdef UNDER_CE
+	if (int_mixer_buffer.size() != (size_t)(samples_per_frame * 2)) {
+		int_mixer_buffer.resize(samples_per_frame * 2);
+	}
+	std::fill(int_mixer_buffer.begin(), int_mixer_buffer.end(), 0);
+#endif
 
 	for (unsigned i = 0; i < nr_of_bgm_channels + nr_of_se_channels; i++) {
 		int read_bytes = 0;
@@ -397,6 +403,38 @@ void GenericAudio::Decode(uint8_t* output_buffer, int buffer_length) {
 		//--------------------------------------------------------------------------------------------------------------------//
 
 		if (channel_used) {
+#ifdef UNDER_CE
+			// No FPU: mix in 16.8 fixed point
+			const int32_t ivol = static_cast<int32_t>(volume * 256.0f);
+			const uint8_t* src = scrap_buffer.data();
+			const unsigned frames = (unsigned)(read_bytes / (samplesize * channels));
+			auto get = [&](unsigned n) -> int32_t {
+				switch (sampleformat) {
+					case AudioDecoder::Format::S8: return ((const int8_t*)src)[n] << 8;
+					case AudioDecoder::Format::U8: return (((const uint8_t*)src)[n] - 128) << 8;
+					case AudioDecoder::Format::S16: return ((const int16_t*)src)[n];
+					case AudioDecoder::Format::U16: return ((const uint16_t*)src)[n] - 32768;
+					case AudioDecoder::Format::S32: return ((const int32_t*)src)[n] >> 16;
+					case AudioDecoder::Format::U32: return (int32_t)((((const uint32_t*)src)[n] >> 16) - 32768);
+					case AudioDecoder::Format::F32: return static_cast<int32_t>(((const float*)src)[n] * 32768.0f);
+				}
+				return 0;
+			};
+			int32_t* mix = int_mixer_buffer.data();
+			if (sampleformat == AudioDecoder::Format::S16 && channels == 2) {
+				const int16_t* in = (const int16_t*)src;
+				for (unsigned ii = 0; ii < frames * 2; ii++) {
+					mix[ii] += in[ii] * ivol;
+				}
+			} else {
+				for (unsigned ii = 0; ii < frames; ii++) {
+					int32_t l = get(ii * channels) * ivol;
+					int32_t r = (channels > 1) ? get(ii * channels + 1) * ivol : l;
+					mix[ii * 2] += l;
+					mix[ii * 2 + 1] += r;
+				}
+			}
+#else
 			for (unsigned ii = 0; ii < (unsigned)(read_bytes / (samplesize * channels)); ii++) {
 
 				float vall = volume;
@@ -452,11 +490,19 @@ void GenericAudio::Decode(uint8_t* output_buffer, int buffer_length) {
 				}
 
 			}
+#endif
 			channel_active = true;
 		}
 	}
 
 	if (channel_active) {
+#ifdef UNDER_CE
+		const int32_t* mix = int_mixer_buffer.data();
+		for (unsigned i = 0; i < (unsigned)(samples_per_frame * 2); i++) {
+			int32_t sample = mix[i] >> 8;
+			sample_buffer[i] = static_cast<int16_t>(sample > 32767 ? 32767 : (sample < -32768 ? -32768 : sample));
+		}
+#else
 		if (total_volume > 1.0) {
 			float threshold = 0.8f;
 			for (unsigned i = 0; i < (unsigned)(samples_per_frame * 2); i++) {
@@ -476,6 +522,7 @@ void GenericAudio::Decode(uint8_t* output_buffer, int buffer_length) {
 				sample_buffer[i] = mixer_buffer[i] * 32768.0;
 			}
 		}
+#endif
 
 		memcpy(output_buffer, sample_buffer.data(), buffer_length);
 	} else {

@@ -34,7 +34,12 @@ constexpr int sample_divider = 2;
 #else
 constexpr int sample_divider = 1;
 #endif
+#ifdef UNDER_CE
+// ~6 ms: rendering in smaller pieces costs too much without an FPU
+constexpr int samples_per_play = 256 / sample_divider;
+#else
 constexpr int samples_per_play = 64 / sample_divider;
+#endif
 
 static const uint8_t midi_set_reg_param_upper = 0x6;
 static const uint8_t midi_control_volume = 0x7;

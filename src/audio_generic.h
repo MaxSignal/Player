@@ -114,6 +114,9 @@ private:
 	std::vector<uint8_t> scrap_buffer = {};
 	unsigned scrap_buffer_size = 0;
 	std::vector<float> mixer_buffer = {};
+#ifdef UNDER_CE
+	std::vector<int32_t> int_mixer_buffer = {};
+#endif
 
 	std::unique_ptr<GenericAudioMidiOut> midi_thread;
 };

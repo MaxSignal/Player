@@ -22,7 +22,7 @@ class AudioDecoderMidi;
 
 #include "audio_decoder_base.h"
 
-#if defined(__wii__) || defined(__3DS__)
+#if defined(__wii__) || defined(__3DS__) || defined(UNDER_CE)
 #  define EP_MIDI_FREQ 22050
 #else
 #  define EP_MIDI_FREQ 44100

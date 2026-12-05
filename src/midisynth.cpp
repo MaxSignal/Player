@@ -64,10 +64,32 @@ namespace midisynth{
     {
         all_sound_off_immediately();
     }
+    // sin(i * pi / 2 / 16382) in Q15 for i = 0..16382: synthesize() runs
+    // for every few samples, and computing the pan gains there with double
+    // precision sin/cos is very slow on CPUs without an FPU.
+    static const uint_least16_t* pan_sin_table()
+    {
+        static std::vector<uint_least16_t> table;
+        if(table.empty()){
+            table.resize(16383);
+            for(int i = 0; i < 16383; ++i){
+                table[i] = static_cast<uint_least16_t>(std::sin(i * (M_PI / 2 / 16382)) * 32767.0 + 0.5);
+            }
+        }
+        return &table[0];
+    }
     // Synthesizes sound notes.
     int channel::synthesize(int_least32_t* out, std::size_t samples, float rate, int_least32_t master_volume, int master_balance)
     {
-        double volume = mute ? 0.0 : std::pow(static_cast<double>(master_volume) * this->volume * expression / (16383.0 * 16383.0 * 16383.0), 2) * 16383.0;
+        if(master_volume != cached_master_volume || this->volume != cached_volume || expression != cached_expression || mute != cached_mute){
+            cached_master_volume = master_volume;
+            cached_volume = this->volume;
+            cached_expression = expression;
+            cached_mute = mute;
+            cached_out_volume = mute ? 0 : static_cast<int_least32_t>(std::pow(static_cast<double>(master_volume) * this->volume * expression / (16383.0 * 16383.0 * 16383.0), 2) * 16383.0);
+        }
+        const int_least32_t volume = cached_out_volume;
+        const uint_least16_t* sin_table = notes.empty() ? nullptr : pan_sin_table();
         int num_notes = 0;
         std::vector<NOTE>::iterator i = notes.begin();
         while(i != notes.end()){
@@ -83,8 +105,9 @@ namespace midisynth{
             }else{
                 panpot = panpot * (16384 - master_balance) / 8192 + (master_balance - 8192) * 2;
             }
-            int_least32_t left = static_cast<int_least32_t>(volume * std::cos(std::max<int_least32_t>(0, panpot - 1) * (M_PI / 2 / 16382)));
-            int_least32_t right = static_cast<int_least32_t>(volume * std::sin(std::max<int_least32_t>(0, panpot - 1) * (M_PI / 2 / 16382)));
+            int_least32_t pan = std::min<int_least32_t>(16382, std::max<int_least32_t>(0, panpot - 1));
+            int_least32_t left = (volume * sin_table[16382 - pan]) >> 15;
+            int_least32_t right = (volume * sin_table[pan]) >> 15;
             bool ret = note->synthesize(out, samples, rate, left, right);
             if(ret){
                 ++i;
@@ -457,8 +480,12 @@ namespace midisynth{
     int synthesizer::synthesize(int_least16_t* output, std::size_t samples, float rate)
     {
         std::size_t n = samples * 2;
-        std::vector<int_least32_t> buf(n);
-        int num_notes = synthesize_mixing(&buf[0], samples, rate);
+        if(mix_buffer.size() < n){
+            mix_buffer.resize(n);
+        }
+        int_least32_t* buf = &mix_buffer[0];
+        std::fill(buf, buf + n, 0);
+        int num_notes = synthesize_mixing(buf, samples, rate);
         if(num_notes){
             for(std::size_t i = 0; i < n; ++i){
                 int_least32_t x = buf[i];
