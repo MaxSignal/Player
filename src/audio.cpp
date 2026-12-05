@@ -119,6 +119,22 @@ void AudioInterface::SetFluidsynthEnabled(bool enable) {
 	cfg.fluidsynth_midi.Set(enable);
 }
 
+bool AudioInterface::GetAudioEnabled() const {
+	return cfg.audio_enabled.Get();
+}
+
+void AudioInterface::SetAudioEnabled(bool enable) {
+	cfg.audio_enabled.Set(enable);
+}
+
+bool AudioInterface::GetMidiEnabled() const {
+	return cfg.midi_enabled.Get();
+}
+
+void AudioInterface::SetMidiEnabled(bool enable) {
+	cfg.midi_enabled.Set(enable);
+}
+
 bool AudioInterface::GetWildMidiEnabled() const {
 	return cfg.wildmidi_midi.Get();
 }

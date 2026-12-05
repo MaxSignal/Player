@@ -621,6 +621,8 @@ void Game_Config::LoadFromStream(Filesystem_Stream::InputStream& is) {
 	}
 
 	/** AUDIO SECTION */
+	audio.audio_enabled.FromIni(ini);
+	audio.midi_enabled.FromIni(ini);
 	audio.music_volume.FromIni(ini);
 	audio.sound_volume.FromIni(ini);
 	audio.fluidsynth_midi.FromIni(ini);
@@ -722,6 +724,8 @@ void Game_Config::WriteToStream(Filesystem_Stream::OutputStream& os) const {
 	/** AUDIO SECTION */
 	os << "[Audio]\n";
 
+	audio.audio_enabled.ToIni(os);
+	audio.midi_enabled.ToIni(os);
 	audio.music_volume.ToIni(os);
 	audio.sound_volume.ToIni(os);
 	audio.fluidsynth_midi.ToIni(os);

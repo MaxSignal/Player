@@ -145,6 +145,8 @@ struct Game_ConfigVideo {
 };
 
 struct Game_ConfigAudio {
+	BoolConfigParam audio_enabled{ "Audio", "Play music and sound effects", "Audio", "Enabled", true };
+	BoolConfigParam midi_enabled{ "MIDI music", "Play MIDI music. Synthesizing MIDI needs much CPU time", "Audio", "MidiEnabled", true };
 	RangeConfigParam<int> music_volume{ "BGM Volume", "Volume of the background music", "Audio", "MusicVolume", 100, 0, 100 };
 	RangeConfigParam<int> sound_volume{ "SFX Volume", "Volume of the sound effects", "Audio", "SoundVolume", 100, 0, 100 };
 	BoolConfigParam fluidsynth_midi { EP_FLUID_NAME " (SF2)", "Play MIDI using SF2 soundfonts", "Audio", "Fluidsynth", true };

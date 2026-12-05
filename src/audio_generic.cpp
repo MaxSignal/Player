@@ -18,6 +18,8 @@
 #include "system.h"
 
 #include <cstring>
+#include "game_clock.h"
+#include "player.h"
 #include <cassert>
 #include <memory>
 #include "audio_generic.h"
@@ -50,6 +52,21 @@ void GenericAudio::BGM_Play(Filesystem_Stream::InputStream stream, int volume, i
 		return;
 	}
 
+	bool suppress = !GetAudioEnabled();
+	if (!suppress && !GetMidiEnabled()) {
+		char magic[4] = {};
+		suppress = stream.ReadIntoObj(magic) && !strncmp(magic, "MThd", 4);
+		stream.seekg(0, std::ios::beg);
+	}
+	if (suppress) {
+		// Keep BGM_PlayedOnce and BGM_GetTicks working for the game logic
+		BGM_Stop();
+		BGM_Suppressed = true;
+		BGM_SuppressedStartFrame = Player::GetFrames();
+		return;
+	}
+	BGM_Suppressed = false;
+
 	for (auto& BGM_Channel : BGM_Channels) {
 		BGM_Channel.stopped = true; //Stop all running background music
 		if (!BGM_Channel.IsUsed()) {
@@ -80,6 +97,7 @@ void GenericAudio::BGM_Resume() {
 }
 
 void GenericAudio::BGM_Stop() {
+	BGM_Suppressed = false;
 	LockMutex();
 	for (auto& BGM_Channel : BGM_Channels) {
 		BGM_Channel.Stop();
@@ -89,6 +107,10 @@ void GenericAudio::BGM_Stop() {
 }
 
 bool GenericAudio::BGM_PlayedOnce() const {
+	if (BGM_Suppressed) {
+		// 5 seconds, as EmptyAudio
+		return BGM_GetTicks() > 5;
+	}
 	if (BGM_PlayedOnceIndicator) {
 		return BGM_PlayedOnceIndicator;
 	}
@@ -115,6 +137,9 @@ bool GenericAudio::BGM_IsPlaying() const {
 }
 
 int GenericAudio::BGM_GetTicks() const {
+	if (BGM_Suppressed) {
+		return (Player::GetFrames() - BGM_SuppressedStartFrame + 1) / Game_Clock::GetTargetGameFps();
+	}
 	unsigned ticks = 0;
 	LockMutex();
 	for (auto& BGM_Channel : BGM_Channels) {
@@ -172,6 +197,9 @@ std::string GenericAudio::BGM_GetType() const {
 }
 
 void GenericAudio::SE_Play(std::unique_ptr<AudioSeCache> se, int volume, int pitch) {
+	if (!GetAudioEnabled()) {
+		return;
+	}
 	if (!se) {
 		Output::Warning("SE_Play: AudioSeCache data is NULL");
 		return;

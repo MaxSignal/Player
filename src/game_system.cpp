@@ -162,6 +162,10 @@ void Game_System::SePlay(const lcf::rpg::Sound& se, bool stop_sounds) {
 	if (se.volume == 0)
 		return;
 
+	// Disabled in the settings: do not even load the file
+	if (!Audio().GetAudioEnabled())
+		return;
+
 	int32_t volume = se.volume;
 	int32_t tempo = se.tempo;
 

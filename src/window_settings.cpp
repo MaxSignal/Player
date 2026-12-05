@@ -24,6 +24,7 @@
 #include "window_settings.h"
 #include "game_config.h"
 #include "game_system.h"
+#include "main_data.h"
 #include "input_buttons.h"
 #include "keys.h"
 #include "output.h"
@@ -289,6 +290,25 @@ void Window_Settings::RefreshVideo() {
 void Window_Settings::RefreshAudio() {
 	auto cfg = Audio().GetConfig();
 
+	// Restart the current BGM so that it follows the new setting
+	auto replay_bgm = []() {
+		if (Main_Data::game_system) {
+			auto bgm = Main_Data::game_system->GetCurrentBGM();
+			Main_Data::game_system->BgmStop();
+			Main_Data::game_system->BgmPlay(bgm);
+		}
+	};
+	AddOption(cfg.audio_enabled, [replay_bgm]() {
+		Audio().SetAudioEnabled(Audio().GetConfig().audio_enabled.Toggle());
+		if (!Audio().GetAudioEnabled()) {
+			Audio().SE_Stop();
+		}
+		replay_bgm();
+	});
+	AddOption(cfg.midi_enabled, [replay_bgm]() {
+		Audio().SetMidiEnabled(Audio().GetConfig().midi_enabled.Toggle());
+		replay_bgm();
+	});
 	AddOption(cfg.music_volume, [this](){ Audio().BGM_SetGlobalVolume(GetCurrentOption().current_value); });
 	AddOption(cfg.sound_volume, [this](){ Audio().SE_SetGlobalVolume(GetCurrentOption().current_value); });
 	if (cfg.fluidsynth_midi.IsOptionVisible() || cfg.wildmidi_midi.IsOptionVisible() || cfg.native_midi.IsOptionVisible() || cfg.fmmidi_midi.IsOptionVisible()) {

@@ -146,6 +146,12 @@ struct AudioInterface {
 	bool GetFluidsynthEnabled() const;
 	void SetFluidsynthEnabled(bool enable);
 
+	bool GetAudioEnabled() const;
+	void SetAudioEnabled(bool enable);
+
+	bool GetMidiEnabled() const;
+	void SetMidiEnabled(bool enable);
+
 	bool GetWildMidiEnabled() const;
 	void SetWildMidiEnabled(bool enable);
 

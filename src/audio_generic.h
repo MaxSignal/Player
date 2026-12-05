@@ -110,6 +110,10 @@ private:
 	SeChannel SE_Channels[nr_of_se_channels];
 	mutable bool BGM_PlayedOnceIndicator;
 
+	/** BGM not played because audio or MIDI is disabled in the settings */
+	bool BGM_Suppressed = false;
+	int BGM_SuppressedStartFrame = 0;
+
 	std::vector<int16_t> sample_buffer = {};
 	std::vector<uint8_t> scrap_buffer = {};
 	unsigned scrap_buffer_size = 0;
