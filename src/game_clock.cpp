@@ -35,8 +35,12 @@ Game_Clock::duration Game_Clock::OnNextFrame(time_point now) {
 	data.frame_accumulator += std::chrono::duration_cast<duration>(dt * data.speed);
 	data.frame_accumulator = std::min(data.frame_accumulator, mfa);
 
-	const auto fps = (1.0f / std::chrono::duration<float>(dt).count());
-	data.fps = (data.fps * _fps_smooth) + (fps * (1.0f - _fps_smooth));
+	// With a millisecond clock two frames can have the same time stamp;
+	// 1 / 0 would make the FPS infinite for good
+	if (dt.count() > 0) {
+		const auto fps = (1.0f / std::chrono::duration<float>(dt).count());
+		data.fps = (data.fps * _fps_smooth) + (fps * (1.0f - _fps_smooth));
+	}
 
 	++data.frame;
 

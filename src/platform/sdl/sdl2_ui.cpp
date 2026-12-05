@@ -415,6 +415,11 @@ bool Sdl2Ui::RefreshDisplayMode() {
 		}
 
 		vsync = rinfo.flags & SDL_RENDERER_PRESENTVSYNC;
+#ifdef UNDER_CE
+		// The software renderer reports vsync without waiting for it, which
+		// disables the frame limiter
+		vsync = false;
+#endif
 		SetFrameRateSynchronized(vsync);
 
 		if (texture_format == SDL_PIXELFORMAT_UNKNOWN) {
@@ -588,7 +593,109 @@ void Sdl2Ui::ToggleVsync() {
 #endif
 }
 
+#ifdef UNDER_CE
+bool Sdl2Ui::PresentWindowSurface() {
+	// The software renderer scales and converts with generic SDL blitters
+	// and needs a second full screen copy. Do both in one pass instead.
+	if (texture_format != SDL_PIXELFORMAT_ARGB8888) {
+		return false;
+	}
+	SDL_Surface* ws = SDL_GetWindowSurface(sdl_window);
+	if (!ws || (ws->format->format != SDL_PIXELFORMAT_RGB565 && ws->format->format != SDL_PIXELFORMAT_RGB888)) {
+		return false;
+	}
+
+	const int src_w = main_surface->width();
+	const int src_h = main_surface->height();
+
+	if (window.size_changed || ws->w != present_surface_w || ws->h != present_surface_h || present_xmap.size() != (size_t)ws->w) {
+		window.size_changed = false;
+		present_surface_w = ws->w;
+		present_surface_h = ws->h;
+
+		// Keep the aspect ratio (or stretch), integer scale when requested
+		int dst_w, dst_h;
+		if (vcfg.scaling_mode.Get() == ConfigEnum::ScalingMode::Integer && ws->w >= src_w && ws->h >= src_h) {
+			int scale = std::min(ws->w / src_w, ws->h / src_h);
+			dst_w = src_w * scale;
+			dst_h = src_h * scale;
+		} else if (ws->w * src_h > ws->h * src_w) {
+			dst_h = ws->h;
+			dst_w = ws->h * src_w / src_h;
+		} else {
+			dst_w = ws->w;
+			dst_h = ws->w * src_h / src_w;
+		}
+		if (vcfg.stretch.Get()) {
+			dst_w = ws->w;
+		}
+		present_rect = { (ws->w - dst_w) / 2, (ws->h - dst_h) / 2, dst_w, dst_h };
+
+		present_xmap.assign(ws->w, 0);
+		for (int x = 0; x < dst_w; ++x) {
+			present_xmap[x] = x * src_w / dst_w;
+		}
+
+		// For the mouse coordinates
+		viewport = present_rect;
+		window.scale = static_cast<float>(dst_h) / src_h;
+
+		SDL_FillRect(ws, nullptr, 0);
+	}
+
+	if (SDL_MUSTLOCK(ws)) {
+		SDL_LockSurface(ws);
+	}
+
+	const auto* src_pixels = static_cast<const uint8_t*>(main_surface->pixels());
+	const int src_pitch = main_surface->pitch();
+	auto* dst_pixels = static_cast<uint8_t*>(ws->pixels);
+	const int dst_pitch = ws->pitch;
+	const int bpp = ws->format->BytesPerPixel;
+	const int* xmap = present_xmap.data();
+	const int dst_w = present_rect.w;
+
+	int last_sy = -1;
+	uint8_t* last_row = nullptr;
+	for (int y = 0; y < present_rect.h; ++y) {
+		int sy = y * src_h / present_rect.h;
+		uint8_t* row = dst_pixels + (present_rect.y + y) * dst_pitch + present_rect.x * bpp;
+		if (sy == last_sy) {
+			memcpy(row, last_row, dst_w * bpp);
+			continue;
+		}
+		const auto* in = reinterpret_cast<const uint32_t*>(src_pixels + sy * src_pitch);
+		if (bpp == 2) {
+			auto* out = reinterpret_cast<uint16_t*>(row);
+			for (int x = 0; x < dst_w; ++x) {
+				uint32_t p = in[xmap[x]];
+				out[x] = static_cast<uint16_t>(((p >> 8) & 0xF800) | ((p >> 5) & 0x07E0) | ((p >> 3) & 0x001F));
+			}
+		} else {
+			auto* out = reinterpret_cast<uint32_t*>(row);
+			for (int x = 0; x < dst_w; ++x) {
+				out[x] = in[xmap[x]];
+			}
+		}
+		last_sy = sy;
+		last_row = row;
+	}
+
+	if (SDL_MUSTLOCK(ws)) {
+		SDL_UnlockSurface(ws);
+	}
+
+	SDL_UpdateWindowSurface(sdl_window);
+	return true;
+}
+#endif
+
 void Sdl2Ui::UpdateDisplay() {
+#ifdef UNDER_CE
+	if (PresentWindowSurface()) {
+		return;
+	}
+#endif
 #ifdef __WIIU__
 	if (vcfg.scaling_mode.Get() == ConfigEnum::ScalingMode::Bilinear && window.scale > 0.f) {
 		// Workaround WiiU bug: Bilinear uses a render target and for these the format is not converted
@@ -1280,7 +1387,7 @@ void Sdl2Ui::vGetConfig(Game_ConfigVideo& cfg) const {
 	cfg.renderer.Lock("SDL2 (Software)");
 #endif
 
-#if SDL_VERSION_ATLEAST(2, 0, 18)
+#if SDL_VERSION_ATLEAST(2, 0, 18) && !defined(UNDER_CE)
 	cfg.vsync.SetOptionVisible(true);
 #endif
 	cfg.fullscreen.SetOptionVisible(true);

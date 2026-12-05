@@ -25,6 +25,7 @@
 #include "system.h"
 
 #include <array>
+#include <vector>
 #include <SDL.h>
 
 extern "C" {
@@ -144,6 +145,15 @@ private:
 	} window = {};
 
 	uint32_t texture_format = SDL_PIXELFORMAT_UNKNOWN;
+
+#ifdef UNDER_CE
+	/** Scales main_surface into the window surface directly (no renderer) */
+	bool PresentWindowSurface();
+	std::vector<int> present_xmap;
+	SDL_Rect present_rect = {};
+	int present_surface_w = 0;
+	int present_surface_h = 0;
+#endif
 
 #ifdef SUPPORT_AUDIO
 	std::unique_ptr<AudioInterface> audio_;
